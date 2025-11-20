@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Haunted Chain RPG</title>
+
+
+
+  <!-- Google Fonts for Horror Style -->
+  <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #050505;
+      font-family: 'Cinzel Decorative', serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+      color: #fff;
+    }
+
+    /* Fog Animation */
+    .fog {
+      position: absolute;
+      width: 120%;
+      height: 120%;
+      background: url('https://i.imgur.com/O9bQJ5o.png') repeat;
+      opacity: 0.18;
+      animation: fogmove 60s linear infinite;
+      z-index: -1;
+    }
+
+    @keyframes fogmove {
+      from { transform: translateX(0); }
+      to { transform: translateX(-2000px); }
+    }
+
+    .container {
+      text-align: center;
+      animation: fadeIn 2.5s ease;
+      padding: 20px;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .logo {
+      width: 130px;
+      height: 130px;
+      border-radius: 100%;
+      overflow: hidden;
+      margin-bottom: 20px;
+      border: 3px solid rgba(255, 77, 77, 0.4);
+      box-shadow: 0 0 25px #ff2e2e;
+    }
+
+    .logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    h1 {
+      font-family: 'Creepster', cursive;
+      font-size: 60px;
+      color: #ff4d4d;
+      text-shadow: 0 0 25px #ff0000;
+      margin-bottom: 5px;
+      animation: flicker 2.2s infinite;
+    }
+
+    @keyframes flicker {
+      0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
+        opacity: 1;
+      }
+      20%, 24%, 55% {
+        opacity: 0.4;
+      }
+    }
+
+    .subtitle {
+      font-size: 18px;
+      color: #cfcfcf;
+      margin-bottom: 35px;
+      opacity: 0.8;
+    }
+
+    button {
+      background: #1a1a1a;
+      color: #fff;
+      padding: 14px 32px;
+      border: 2px solid #ff4d4d;
+      border-radius: 10px;
+      font-size: 18px;
+      cursor: pointer;
+      transition: 0.3s;
+      font-family: 'Cinzel Decorative', serif;
+      box-shadow: 0 0 20px rgba(255, 0, 0, 0.3);
+    }
+
+    button:hover {
+      transform: scale(1.08);
+      box-shadow: 0 0 35px rgba(255, 0, 0, 0.6);
+    }
+
+    a { text-decoration: none; }
+
+    #wallet {
+      margin-top: 15px;
+      font-size: 16px;
+      color: #9f9f9f;
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <div class="fog"></div>
+
+  <div class="container">
+
+    <div class="logo">
+      <img src="logo.png.png">
+    </div>
+
+    <h1>Haunted RPG</h1>
+    <div class="subtitle">Enter the cursed realm… if your wallet dares.</div>
+
+    <button id="connectBtn">
+      Connect Wallet 🔗
+    </button>
+
+    <br><br>
+
+    <a href="dasboard.html">
+      <button id="goDashboard" disabled>
+        Enter The Haunted Chain ⚔️
+      </button>
+    </a>
+
+    <p id="wallet">Wallet Not Connected</p>
+
+  </div>
+
+  <!-- ethers.js -->
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.6.0/dist/ethers.umd.min.js"></script>
+
+  <script>
+    const SOMNIA = {
+      chainId: "0xC4F8",
+      chainName: "Somnia Testnet",
+      nativeCurrency: { name: "Somnia", symbol: "STT", decimals: 18 },
+      rpcUrls: ["https://rpc-testnet.somnia.network"],
+      blockExplorerUrls: ["https://explorer-testnet.somnia.network"]
+    };
+
+    const walletDisplay = document.getElementById("wallet");
+    const btnConnect = document.getElementById("connectBtn");
+    const btnDashboard = document.getElementById("goDashboard");
+
+    btnConnect.onclick = async () => {
+      if (!window.ethereum) {
+        alert("Please install MetaMask");
+        return;
+      }
+
+      try {
+        await window.ethereum.request({
+          method: "wallet_addEthereumChain",
+          params: [SOMNIA]
+        });
+      } catch (err) {
+        console.log("Chain add error:", err);
+      }
+
+      try {
+        const accounts = await window.ethereum.request({
+          method: "eth_requestAccounts"
+        });
+
+        const wallet = accounts[0];
+        walletDisplay.textContent = "Connected: " + wallet;
+
+        localStorage.setItem("wallet", wallet);
+
+        btnDashboard.disabled = false;
+
+      } catch (err) {
+        alert("Wallet connection failed");
+        console.log(err);
+      }
+    };
+
+    btnDashboard.onclick = () => {
+      window.location.href = "dashboard.html";
+
+    };
+
+  </script>
+
+</body>
+</html>

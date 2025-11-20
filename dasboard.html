@@ -1,0 +1,528 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>HauntedChain — Full Dashboard</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+
+
+     
+
+
+
+      
+    :root{
+      --bg:#040405;
+      --panel:#0e1112;
+      --accent:#ff4d4d;
+      --muted:#9aa1a6;
+      --glass: rgba(255,255,255,0.02);
+      font-family: Inter, system-ui, -apple-system, "Helvetica Neue", Arial;
+    }
+    html,body{height:100%; margin:0; background: radial-gradient(circle at 10% 10%, #080809 0%, #020203 70%); color:#e8eef1;}
+    .wrap{max-width:1100px; margin:20px auto; padding:22px; border-radius:12px;}
+    header{display:flex; align-items:center; gap:16px; margin-bottom:18px}
+    .logo{width:72px; height:72px; border-radius:12px; background:linear-gradient(135deg,#1b1b1b,#0b0b0b); display:flex;align-items:center;justify-content:center; font-size:34px; color:var(--accent); border:2px solid rgba(255,77,77,0.08)}
+    h1{margin:0; font-size:20px; color:var(--accent); text-shadow:0 0 10px rgba(255,77,77,0.12)}
+    .sub{color:var(--muted); margin-top:4px; font-size:13px}
+    .grid{display:grid; grid-template-columns: 1fr 420px; gap:18px; margin-top:18px}
+    .panel{background:var(--panel); border-radius:10px; padding:16px; box-shadow: 0 8px 30px rgba(0,0,0,0.6); border:1px solid rgba(255,77,77,0.04)}
+    .stat{display:flex; justify-content:space-between; padding:10px 6px; border-bottom:1px dashed rgba(255,255,255,0.02); align-items:center}
+    .stat strong{color:#fff}
+    .small{color:var(--muted); font-size:13px}
+    .buttons{display:flex; gap:10px; margin-top:12px; flex-wrap:wrap}
+    button{background:#111; color:#fff; border:1px solid rgba(255,77,77,0.12); padding:10px 14px; border-radius:8px; cursor:pointer}
+    button.primary{background:var(--accent); color:#120307; font-weight:600; box-shadow:0 8px 30px rgba(255,77,77,0.12)}
+    button:disabled{opacity:0.45; cursor:not-allowed}
+    .rightPanel h3{margin:0 0 10px 0; color:var(--accent)}
+    #logs{min-height:200px; max-height:520px; overflow:auto; padding:8px; color:#cfeeee; font-size:13px; background:rgba(255,255,255,0.02); border-radius:8px}
+    table{width:100%; border-collapse:collapse; margin-top:8px}
+    th,td{padding:8px; text-align:left; border-bottom:1px solid rgba(255,255,255,0.02); font-size:13px}
+    .price{font-family:monospace}
+    footer{margin-top:18px; text-align:center; color:var(--muted); font-size:13px}
+    .smallcode{background:#0b0b0b; padding:6px 8px; border-radius:6px; font-family:monospace; color:#9fb4b9; display:inline-block}
+    .top-right { margin-left:auto; display:flex; gap:10px; align-items:center; }
+    .connectState { font-family:monospace; color:#fff; }
+    .pill { padding:6px 10px; border-radius:999px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,77,77,0.04) }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">
+        <!-- local image as logo (path you uploaded) -->
+        <img src="logo.png.png" alt="logo" style="width:100%; height:100%; object-fit:cover; border-radius:10px"/>
+      </div>
+      <div style="flex:1">
+        <h1>HauntedChain — Full Player Dashboard</h1>
+        <div class="sub">Dark fog UI • Somnia Testnet (chainId 50312)</div>
+      </div>
+
+      <div class="top-right">
+        <div class="pill small" id="chain">Chain: -</div>
+        <div class="pill small" id="walletShort">Not connected</div>
+        <button id="connectBtn">Connect Wallet</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT -->
+      <div class="panel">
+        <div style="display:flex; gap:18px; align-items:center; justify-content:space-between;">
+          <div>
+            <div class="small">Account</div>
+            <div id="walletAddr" style="font-family:monospace; color:#fff; margin-top:6px">Not connected</div>
+          </div>
+
+          <div style="text-align:right">
+            <div class="small">Contract</div>
+            <div id="contractAddr" style="font-family:monospace; margin-top:6px" class="smallcode">loading...</div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px; border-radius:8px; overflow:hidden;">
+          <div class="stat"><div class="small">Level</div><strong id="level">-</strong></div>
+          <div class="stat"><div class="small">Alive</div><strong id="alive">-</strong></div>
+          <div class="stat"><div class="small">Joined</div><strong id="joined">-</strong></div>
+          <div class="stat"><div class="small">Points</div><strong id="points">-</strong></div>
+          <div class="stat"><div class="small">Gold (wei)</div><strong id="gold">-</strong></div>
+          <div class="stat"><div class="small">Immortal Rounds</div><strong id="immortal">-</strong></div>
+        </div>
+           
+
+
+        
+        <div class="buttons">
+          <button id="joinBtn" class="primary">Join Game (on-chain)</button>
+          <button id="playBtn">Play Round (on-chain)</button>
+          <button id="nextBtn">Try Next Level (on-chain)</button>
+          <button id="refreshBtn">Refresh</button>
+        </div>
+
+        <div style="margin-top:12px" class="small">Notes: Play/Round and BuyWeapon are on-chain actions — they will open MetaMask to confirm transactions and cost gas (STT).</div>
+
+        <hr style="margin:14px 0; border:none; border-top:1px solid rgba(255,255,255,0.02)">
+
+        <h3 style="color:var(--accent); margin:0 0 8px 0">Weapon Store</h3>
+        <div class="small">Prices read from contract. Click Buy to purchase (payable tx).</div>
+
+        <table id="weapTable">
+          <thead><tr><th>Weapon ID</th><th>Name (placeholder)</th><th>Price (STT)</th><th>Owned</th><th>Action</th></tr></thead>
+          <tbody id="weapBody">
+            <tr><td colspan="5" class="small">Loading store...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- RIGHT -->
+      <div class="panel rightPanel">
+        <h3>Activity & Events</h3>
+        <div id="logs">No events yet</div>
+
+        <div style="margin-top:12px">
+          <button id="disconnectBtn">Disconnect (local)</button>
+        </div>
+
+        <hr style="margin:12px 0; border:none; border-top:1px solid rgba(255,255,255,0.02)">
+
+        <h3 style="margin-top:8px">Quick Helpers</h3>
+        <div class="small">Balance (STT): <span id="nativeBal">-</span></div>
+        <div style="margin-top:8px">
+          <button id="refreshBal">Refresh Balance</button>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      Contract: <span id="addrFooter" class="smallcode"></span>
+    </footer>
+  </div>
+
+  <!-- ethers.js -->
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.6.0/dist/ethers.umd.min.js"></script>
+
+  <script>
+  (function(){
+    // ===== CONFIG =====
+    const CONTRACT_ADDRESS = "0xe5171197c1aFd3F2A37aD36966cf7f9352B18640";
+    const CONTRACT_ABI = [ 
+      {"inputs":[],"stateMutability":"nonpayable","type":"constructor"},
+      {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"player","type":"address"},{"indexed":false,"internalType":"uint8","name":"abilityId","type":"uint8"}],"name":"AbilityUnlocked","type":"event"},
+      {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"player","type":"address"},{"indexed":false,"internalType":"uint8","name":"abilityId","type":"uint8"}],"name":"AbilityUsed","type":"event"},
+      {"inputs":[{"internalType":"uint256","name":"weaponId","type":"uint256"}],"name":"buyWeapon","outputs":[],"stateMutability":"payable","type":"function"},
+      {"inputs":[],"name":"joinGame","outputs":[],"stateMutability":"nonpayable","type":"function"},
+      {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"player","type":"address"},{"indexed":false,"internalType":"uint256","name":"newLevel","type":"uint256"}],"name":"PlayerAdvanced","type":"event"},
+      {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"player","type":"address"}],"name":"PlayerDied","type":"event"},
+      {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"player","type":"address"}],"name":"PlayerJoined","type":"event"},
+      {"inputs":[],"name":"playRound","outputs":[],"stateMutability":"nonpayable","type":"function"},
+      {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"player","type":"address"},{"indexed":false,"internalType":"uint256","name":"pointsGained","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"totalPoints","type":"uint256"}],"name":"PointsEarned","type":"event"},
+      {"inputs":[{"internalType":"uint256","name":"weaponId","type":"uint256"},{"internalType":"uint256","name":"priceWei","type":"uint256"}],"name":"setWeaponPrice","outputs":[],"stateMutability":"nonpayable","type":"function"},
+      {"inputs":[],"name":"tryNextLevel","outputs":[],"stateMutability":"nonpayable","type":"function"},
+      {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"player","type":"address"},{"indexed":false,"internalType":"uint256","name":"weaponId","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"priceWei","type":"uint256"}],"name":"WeaponPurchased","type":"event"},
+      {"inputs":[{"internalType":"address payable","name":"to","type":"address"}],"name":"withdraw","outputs":[],"stateMutability":"nonpayable","type":"function"},
+      {"stateMutability":"payable","type":"receive"},
+      {"inputs":[],"name":"AB_ASCENDED","outputs":[{"internalType":"uint8","name":"","type":"uint8"}],"stateMutability":"view","type":"function"},
+      {"inputs":[],"name":"AB_FEAR_BURST","outputs":[{"internalType":"uint8","name":"","type":"uint8"}],"stateMutability":"view","type":"function"},
+      {"inputs":[],"name":"AB_GHOST_SENSE","outputs":[{"internalType":"uint8","name":"","type":"uint8"}],"stateMutability":"view","type":"function"},
+      {"inputs":[],"name":"AB_SHADOW_STEP","outputs":[{"internalType":"uint8","name":"","type":"uint8"}],"stateMutability":"view","type":"function"},
+      {"inputs":[{"internalType":"address","name":"_player","type":"address"}],"name":"getPlayer","outputs":[{"internalType":"uint256","name":"level","type":"uint256"},{"internalType":"bool","name":"alive","type":"bool"},{"internalType":"bool","name":"joined","type":"bool"},{"internalType":"uint256","name":"points","type":"uint256"},{"internalType":"uint256","name":"gold","type":"uint256"},{"internalType":"uint256","name":"immortalRounds","type":"uint256"}],"stateMutability":"view","type":"function"},
+      {"inputs":[{"internalType":"address","name":"player","type":"address"},{"internalType":"uint256","name":"weaponId","type":"uint256"}],"name":"hasWeapon","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},
+      {"inputs":[],"name":"owner","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},
+      {"inputs":[{"internalType":"address","name":"","type":"address"},{"internalType":"uint256","name":"","type":"uint256"}],"name":"ownsWeapon","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},
+      {"inputs":[],"name":"totalPlayers","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+      {"inputs":[{"internalType":"uint256","name":"","type":"uint256"}],"name":"weaponPriceWei","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"}
+    ];
+
+    const SOMNIA = {
+      chainId: "0xC4F8", // 50312 hex
+      chainName: "Somnia Testnet",
+      nativeCurrency: { name:"Somnia", symbol:"STT", decimals:18 },
+      rpcUrls: ["https://rpc-testnet.somnia.network"],
+      blockExplorerUrls: ["https://explorer-testnet.somnia.network"]
+    };
+
+    // ===== UI elements =====
+    const connectBtn = document.getElementById("connectBtn");
+    const walletShort = document.getElementById("walletShort");
+    const walletAddr = document.getElementById("walletAddr");
+    const chainBadge = document.getElementById("chain");
+    const contractAddrEl = document.getElementById("contractAddr");
+    const addrFooter = document.getElementById("addrFooter");
+    const levelEl = document.getElementById("level");
+    const aliveEl = document.getElementById("alive");
+    const joinedEl = document.getElementById("joined");
+    const pointsEl = document.getElementById("points");
+    const goldEl = document.getElementById("gold");
+    const immortalEl = document.getElementById("immortal");
+    const logs = document.getElementById("logs");
+    const weapBody = document.getElementById("weapBody");
+    const nativeBal = document.getElementById("nativeBal");
+
+    const joinBtn = document.getElementById("joinBtn");
+    const playBtn = document.getElementById("playBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const disconnectBtn = document.getElementById("disconnectBtn");
+    const refreshBalBtn = document.getElementById("refreshBal");
+
+    contractAddrEl.textContent = CONTRACT_ADDRESS;
+    addrFooter.textContent = CONTRACT_ADDRESS;
+
+    // ===== state =====
+    let provider, signer, contract, account;
+
+    function short(addr){ return addr ? addr.slice(0,6) + "..." + addr.slice(-4) : "—"; }
+    function log(msg){ const d = document.createElement("div"); d.textContent = new Date().toLocaleTimeString() + " — " + msg; logs.prepend(d); }
+
+    // ===== connect wallet =====
+    async function connectWallet() {
+      if(!window.ethereum) { alert("Please install MetaMask"); return; }
+      try {
+        // request accounts and ensure Somnia chain
+        await window.ethereum.request({ method: "wallet_addEthereumChain", params:[SOMNIA] }).catch(()=>{});
+        const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+        account = accounts[0];
+        localStorage.setItem("wallet", account);
+        walletShort.textContent = short(account);
+        walletAddr.textContent = account;
+        await initProvider();
+        log("Connected: " + account);
+      } catch(e){
+        console.error(e);
+        alert("Connection failed: " + (e?.message || e));
+      }
+    }
+    connectBtn.onclick = connectWallet;
+
+    // ===== init provider and contract =====
+    async function initProvider(){
+      if(!window.ethereum) throw new Error("No wallet");
+      provider = new ethers.BrowserProvider(window.ethereum);
+      const net = await provider.getNetwork();
+      chainBadge.textContent = "Chain: " + (net.chainId || "-");
+      // if wrong chain, try to switch
+      if(net.chainId !== 50312){
+        try { await window.ethereum.request({ method:"wallet_addEthereumChain", params:[SOMNIA] }); } catch(e){ log("Chain switch failed: "+ (e?.message||e)); }
+      }
+      signer = await provider.getSigner();
+      account = await signer.getAddress();
+      walletShort.textContent = short(account);
+      walletAddr.textContent = account;
+
+      contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+
+      // start listening to events
+      subscribeEvents();
+
+      // populate store
+      await populateStore();
+
+      // initial fetch
+      await refreshAll();
+    }
+
+    // allow connect from dashboard if user opens it directly
+    (async () => {
+      const saved = localStorage.getItem("wallet");
+      if(saved && window.ethereum){
+        try { await initProvider(); log("Auto-initialized wallet"); } catch(e){ log("Auto-init failed: "+(e?.message||e)); }
+      } else {
+        // show short instructions
+        walletShort.textContent = "Not connected";
+      }
+    })();
+
+    // ===== refresh all data =====
+    async function refreshAll(){
+      await refreshPlayer();
+      await refreshNativeBalance();
+    }
+
+    async function refreshNativeBalance(){
+      if(!provider || !account) { nativeBal.textContent = "-"; return; }
+      try {
+        const bal = await provider.getBalance(account);
+        nativeBal.textContent = ethers.formatEther(bal) + " STT";
+      } catch(e){ nativeBal.textContent = "-"; console.error(e); }
+    }
+
+    async function refreshPlayer(){
+      if(!contract || !account) return;
+      try {
+        const p = await contract.getPlayer(account);
+        // returns: level, alive, joined, points, gold, immortalRounds
+        const level = p[0].toString();
+        const alive = p[1];
+        const joined = p[2];
+        const points = p[3].toString();
+        const goldWei = p[4];
+        const immortal = p[5].toString();
+
+        levelEl.textContent = level;
+        aliveEl.textContent = alive ? "🟢 Alive" : "💀 Dead";
+        joinedEl.textContent = joined ? "✅ Joined" : "❌ Not Joined";
+        pointsEl.textContent = points;
+        goldEl.textContent = (goldWei ? ethers.formatEther(goldWei) + " STT" : "0");
+        immortalEl.textContent = immortal;
+
+        log("Player fetched: lvl="+level+" pts="+points+" gold="+ethers.formatEther(goldWei||0));
+      } catch(e){
+        console.error(e);
+        log("Failed to fetch player: " + (e?.message||e));
+      }
+    }
+
+    // ===== store population =====
+    async function populateStore(){
+      if(!contract) return;
+      // attempt weapon ids 1..6 (adjust as needed)
+      const rows = [];
+      for(let id=1; id<=6; id++){
+        try {
+          const priceWei = await contract.weaponPriceWei(id);
+          if(priceWei && priceWei.toString() !== "0"){
+            const owned = await contract.ownsWeapon(account, id);
+            rows.push({id, priceWei, owned});
+          }
+        } catch(e){
+          // some contracts may revert for missing id - ignore
+        }
+      }
+      // render rows
+      if(rows.length === 0){
+        weapBody.innerHTML = '<tr><td colspan="5" class="small">No weapons on sale (IDs 1..6 returned price 0).</td></tr>';
+        return;
+      }
+      weapBody.innerHTML = "";
+      rows.forEach(r => {
+        const tr = document.createElement("tr");
+        const priceSTT = ethers.formatEther(r.priceWei);
+        tr.innerHTML = `<td>#${r.id}</td>
+                        <td>Weapon ${r.id}</td>
+                        <td class="price">${priceSTT} STT</td>
+                        <td>${r.owned ? "✅" : "❌"}</td>
+                        <td><button data-id="${r.id}" ${r.owned ? "disabled" : ""}>Buy</button></td>`;
+        weapBody.appendChild(tr);
+      });
+      // attach handlers
+      Array.from(weapBody.querySelectorAll("button[data-id]")).forEach(btn=>{
+        btn.onclick = async (ev)=>{
+          const id = Number(btn.getAttribute("data-id"));
+          const priceWei = rows.find(x=>x.id===id).priceWei;
+          if(!priceWei){ alert("Price not found"); return; }
+          try {
+            btn.disabled = true;
+            log("Sending buyWeapon tx id="+id+" ...");
+            const tx = await contract.buyWeapon(id, { value: priceWei });
+            await tx.wait();
+            log("Weapon purchased: id="+id);
+            await refreshPlayer();
+            // update store
+            await populateStore();
+          } catch(e){
+            console.error(e);
+            alert("Buy failed: " + (e?.data?.message || e?.message || e));
+            btn.disabled = false;
+          }
+        };
+      });
+    }
+
+    // ===== game actions =====
+  joinBtn.onclick = async () => {
+  try {
+    if (!contract || !account) {
+      alert("Connect your wallet first!");
+      return;
+    }
+
+    // ALWAYS refresh latest player data
+    await refreshPlayer();
+
+    // Read fresh on-chain player info
+    const player = await contract.getPlayer(account);
+
+    // player[2] = joined
+    if (player[2] === true) {
+      // Already joined → go directly to game page
+      localStorage.setItem("wallet", account);
+      window.location.href = "gamestory.html";
+      return;
+    }
+
+    // First-time joining
+    const tx = await contract.joinGame(); 
+    await tx.wait();
+
+    localStorage.setItem("wallet", account);
+
+    alert("🎮 You joined the Haunted World!");
+    window.location.href = "gamestory.html";
+
+  } catch (err) {
+    console.error("Join game error:", err);
+    alert("Error joining game (check console)");
+  }
+};
+
+
+
+    playBtn.onclick = async () => {
+      if(!contract) return alert("Connect wallet first");
+      try {
+        const tx = await contract.playRound();
+        log("playRound tx sent...");
+        await tx.wait();
+        log("playRound confirmed");
+        await refreshPlayer();
+      } catch(e){
+        console.error(e);
+        alert("Play failed: " + (e?.data?.message || e?.message || e));
+      }
+    };
+
+    nextBtn.onclick = async () => {
+      if(!contract) return alert("Connect wallet first");
+      try {
+        const tx = await contract.tryNextLevel();
+        log("tryNextLevel tx sent...");
+        await tx.wait();
+        log("PlayerAdvanced (on-chain)");
+        await refreshPlayer();
+      } catch(e){
+        console.error(e);
+        alert("Next level failed: " + (e?.data?.message || e?.message || e));
+      }
+    };
+
+    refreshBtn.onclick = refreshAll;
+    refreshBalBtn.onclick = refreshNativeBalance;
+
+    disconnectBtn.onclick = () => {
+      localStorage.removeItem("wallet");
+      walletShort.textContent = "Not connected";
+      walletAddr.textContent = "Not connected";
+      chainBadge.textContent = "Chain: -";
+      log("Disconnected (local)");
+      try { window.ethereum && window.ethereum.removeListener && window.ethereum.removeListener("accountsChanged", handleAccountsChanged); } catch(e){}
+    };
+
+    // ===== events =====
+    function subscribeEvents(){
+      if(!contract) return;
+      // many events in ABI - listen to the most useful ones
+      contract.on("PlayerJoined", (player) => {
+        log("Event PlayerJoined: " + player);
+      });
+      contract.on("PlayerAdvanced", (player, newLevel) => {
+        log("Event PlayerAdvanced: " + player + " -> level " + newLevel.toString());
+        if(player.toLowerCase() === account.toLowerCase()) refreshPlayer();
+      });
+      contract.on("PlayerDied", (player) => {
+        log("Event PlayerDied: " + player);
+        if(player.toLowerCase() === account.toLowerCase()) refreshPlayer();
+      });
+      contract.on("PointsEarned", (player, pointsGained, totalPoints) => {
+        log(`PointsEarned: ${player} +${pointsGained.toString()} (total ${totalPoints.toString()})`);
+        if(player.toLowerCase() === account.toLowerCase()) refreshPlayer();
+      });
+      contract.on("WeaponPurchased", (player, weaponId, priceWei) => {
+        log(`WeaponPurchased: ${player} id=${weaponId.toString()} price=${ethers.formatEther(priceWei)} STT`);
+        if(player.toLowerCase() === account.toLowerCase()) {
+          populateStore();
+          refreshPlayer();
+        }
+      });
+      contract.on("AbilityUnlocked", (player, abilityId) => {
+        log(`AbilityUnlocked: ${player} ability=${abilityId}`);
+      });
+      contract.on("AbilityUsed", (player, abilityId) => {
+        log(`AbilityUsed: ${player} ability=${abilityId}`);
+      });
+
+      // provider-level changes
+      if(window.ethereum && window.ethereum.on){
+        window.ethereum.on("accountsChanged", handleAccountsChanged);
+        window.ethereum.on("chainChanged", handleChainChanged);
+      }
+    }
+
+    // ===== handle wallet changes =====
+    async function handleAccountsChanged(accounts){
+      if(!accounts || accounts.length === 0){
+        log("Wallet disconnected");
+        localStorage.removeItem("wallet");
+        walletShort.textContent = "Not connected";
+        walletAddr.textContent = "Not connected";
+        account = null;
+        return;
+      }
+      account = accounts[0];
+      walletShort.textContent = short(account);
+      walletAddr.textContent = account;
+      await refreshAll();
+    }
+
+    async function handleChainChanged(chainHex){
+      log("Chain changed to " + chainHex);
+      try { await initProvider(); } catch(e){ log("Re-init failed: "+(e?.message||e)); }
+    }
+
+    // ===== small safety: remove duplicate listeners on page unload =====
+    window.addEventListener("beforeunload", () => {
+      try {
+        if(contract && contract.removeAllListeners) contract.removeAllListeners();
+        if(window.ethereum && window.ethereum.removeListener) {
+          window.ethereum.removeListener("accountsChanged", handleAccountsChanged);
+          window.ethereum.removeListener("chainChanged", handleChainChanged);
+        }
+      } catch(e){}
+    });
+
+  })();
+
+
+  </script>
+</body>
+</html>

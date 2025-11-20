@@ -1,0 +1,380 @@
+ <!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>HauntedChain — Story RPG</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Press+Start+2P&display=swap">
+<style>
+  :root{
+    --bg:#07060a; --panel:rgba(255,255,255,0.03); --accent:#ff4d4d; --muted:#9aa1a6;
+    font-family: "Press Start 2P", monospace;
+  }
+  html,body{height:100%;margin:0;background:radial-gradient(circle at 10% 10%, #0b0b0c 0%, #020202 80%);color:#e9eef0}
+  .wrap{max-width:1100px;margin:18px auto;padding:18px}
+  header{display:flex;align-items:center;gap:12px}
+  .logo{width:64px;height:64px;border-radius:10px;overflow:hidden;border:2px solid rgba(255,77,77,0.08)}
+  h1{margin:0;color:var(--accent);font-family:'Cinzel Decorative', serif}
+  .sub{color:var(--muted);font-size:12px}
+  .topbar{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .pill{background:rgba(255,255,255,0.02);padding:6px 10px;border-radius:999px;border:1px solid rgba(255,77,77,0.04);font-family:monospace;font-size:12px}
+
+  .main{display:flex;gap:16px;margin-top:18px}
+  .left{flex:1;min-width:420px}
+  .right{width:360px}
+
+  .panel{background:var(--panel);border-radius:12px;padding:14px;box-shadow:0 6px 30px rgba(0,0,0,0.6)}
+  .stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .stat{background:rgba(0,0,0,0.4);padding:8px;border-radius:8px;min-width:120px;text-align:center}
+  .label{color:var(--muted);font-size:11px}
+  .val{font-weight:700;margin-top:6px}
+
+  .scene{height:340px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,0,0,0.01));padding:14px;display:flex;flex-direction:column;justify-content:space-between}
+  .narrative{font-size:15px;line-height:1.5;color:#f2f6f6;min-height:160px}
+  .choices{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  button.choice{flex:1;padding:10px;border-radius:8px;border:1px solid rgba(255,77,77,0.08);background:#0c0c0c;color:#fff;cursor:pointer}
+  button.choice.primary{background:var(--accent);color:#1a0303;font-weight:700}
+  .log{height:200px;overflow:auto;margin-top:12px;background:rgba(0,0,0,0.18);padding:10px;border-radius:8px;font-size:13px;color:#dff}
+  .small{font-size:12px;color:var(--muted);margin-top:10px}
+  footer{margin-top:14px;color:var(--muted);font-size:12px;text-align:center}
+
+  .bigAction{display:flex;gap:8px;margin-top:12px}
+  .btn{padding:10px 12px;border-radius:8px;border:1px solid rgba(255,77,77,0.08);background:#111;color:#fff;cursor:pointer}
+  .btn.primary{background:var(--accent);color:#fff;border:none;font-weight:700}
+  .danger{background:#3b0b0b;color:#fff}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo"><img id="logoImg" src="logo.png.png" alt="logo" style="width:100%;height:100%;object-fit:cover"></div>
+      <div>
+        <h1>HauntedChain — Story RPG</h1>
+        <div class="sub">On-chain rounds, story choices. Contract decides outcome.</div>
+      </div>
+
+      <div class="topbar">
+        <div class="pill" id="chain">Chain: -</div>
+        <div class="pill" id="walletShort">Not connected</div>
+        <button id="connectBtn" class="pill">Connect</button>
+      </div>
+    </header>
+
+    <div class="main">
+      <div class="left panel">
+        <div class="stats">
+          <div class="stat"><div class="label">Level</div><div class="val" id="level">-</div></div>
+          <div class="stat"><div class="label">Alive</div><div class="val" id="alive">-</div></div>
+          <div class="stat"><div class="label">Points</div><div class="val" id="points">-</div></div>
+          <div class="stat"><div class="label">Gold</div><div class="val" id="gold">-</div></div>
+        </div>
+
+        <div class="panel scene" id="scenePanel">
+          <div>
+            <div class="narrative" id="narrative">
+              A cold wind passes through the corridor of the abandoned manor. The moonlight reveals a shape moving in the shadows...
+            </div>
+
+            <div class="choices" id="choices">
+              <button class="choice" data-action="attack">⚔️ Attack</button>
+              <button class="choice" data-action="dodge">🛡️ Dodge</button>
+              <button class="choice primary" data-action="will">✨ Use Will</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="small">Round state: <span id="roundState">idle</span></div>
+            <div class="bigAction">
+              <button id="startEncounter" class="btn primary">Start Encounter</button>
+              <button id="submitRound" class="btn" disabled>Submit Round (on-chain)</button>
+              <button id="backDash" class="btn">Back to Dashboard</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="log" id="log">Event log will appear here...</div>
+      </div>
+
+      <div class="right panel">
+        <h3 style="color:var(--accent);margin-top:0">Quick Actions & Info</h3>
+        <div style="margin-bottom:10px">
+          <button id="playRoundBtn" class="btn primary">Play Round (contract)</button>
+          <button id="nextLevelBtn" class="btn" style="margin-left:6px">Try Next Level</button>
+        </div>
+
+        <div class="small" style="margin-top:10px">Game notes:</div>
+        <ul style="color:var(--muted);font-size:13px">
+          <li>Choices are client-side flavor; contract decides actual outcome.</li>
+          <li>Use "Submit Round" to call <code>playRound()</code>. Wait for confirmations/events.</li>
+          <li>Points, Level or Death are reflected by events: <code>PointsEarned</code>, <code>PlayerAdvanced</code>, <code>PlayerDied</code>.</li>
+        </ul>
+
+        <div style="height:14px"></div>
+        <div class="small">Last events:</div>
+        <div class="log" id="rightLog">No events yet.</div>
+      </div>
+    </div>
+
+    <footer>Open with Live Server. After submit wait 1–2 blocks for events to appear.</footer>
+  </div>
+
+ 
+
+<button onclick="playerAttack()">⚔️ Attack</button>
+
+
+
+  <!-- ethers v6 -->
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.6.0/dist/ethers.umd.min.js"></script>
+
+
+<script> 
+
+  const wallet = localStorage.getItem("wallet");
+if (!wallet) {
+    alert("Wallet not connected. Go back to homepage.");
+    window.location.href = "index.html";
+}
+
+
+
+function playerAttack() {
+    const sfx = document.getElementById("attackSfx");
+    sfx.currentTime = 0; 
+    sfx.play();
+
+    // Add your existing attack logic here…
+    console.log("Player attacked!");
+}
+
+
+
+
+  // ====== CONFIG (your ABI + contract address) ======
+  const CONTRACT_ADDRESS = "0xe5171197c1aFd3F2A37aD36966cf7f9352B18640";
+  const CONTRACT_ABI = /* the ABI (abbreviated here) - full ABI is required for full features */ [
+    {"inputs":[],"stateMutability":"nonpayable","type":"constructor"},
+    {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"player","type":"address"},{"indexed":false,"internalType":"uint8","name":"abilityId","type":"uint8"}],"name":"AbilityUnlocked","type":"event"},
+    {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"player","type":"address"},{"indexed":false,"internalType":"uint8","name":"abilityId","type":"uint8"}],"name":"AbilityUsed","type":"event"},
+    {"inputs":[{"internalType":"uint256","name":"weaponId","type":"uint256"}],"name":"buyWeapon","outputs":[],"stateMutability":"payable","type":"function"},
+    {"inputs":[],"name":"joinGame","outputs":[],"stateMutability":"nonpayable","type":"function"},
+    {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"player","type":"address"},{"indexed":false,"internalType":"uint256","name":"newLevel","type":"uint256"}],"name":"PlayerAdvanced","type":"event"},
+    {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"player","type":"address"}],"name":"PlayerDied","type":"event"},
+    {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"player","type":"address"}],"name":"PlayerJoined","type":"event"},
+    {"inputs":[],"name":"playRound","outputs":[],"stateMutability":"nonpayable","type":"function"},
+    {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"player","type":"address"},{"indexed":false,"internalType":"uint256","name":"pointsGained","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"totalPoints","type":"uint256"}],"name":"PointsEarned","type":"event"},
+    {"inputs":[{"internalType":"uint256","name":"weaponId","type":"uint256"},{"internalType":"uint256","name":"priceWei","type":"uint256"}],"name":"setWeaponPrice","outputs":[],"stateMutability":"nonpayable","type":"function"},
+    {"inputs":[],"name":"tryNextLevel","outputs":[],"stateMutability":"nonpayable","type":"function"},
+    {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"player","type":"address"},{"indexed":false,"internalType":"uint256","name":"weaponId","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"priceWei","type":"uint256"}],"name":"WeaponPurchased","type":"event"},
+    {"inputs":[{"internalType":"address payable","name":"to","type":"address"}],"name":"withdraw","outputs":[],"stateMutability":"nonpayable","type":"function"},
+    {"stateMutability":"payable","type":"receive"},
+    {"inputs":[],"name":"AB_ASCENDED","outputs":[{"internalType":"uint8","name":"","type":"uint8"}],"stateMutability":"view","type":"function"},
+    {"inputs":[],"name":"AB_FEAR_BURST","outputs":[{"internalType":"uint8","name":"","type":"uint8"}],"stateMutability":"view","type":"function"},
+    {"inputs":[],"name":"AB_GHOST_SENSE","outputs":[{"internalType":"uint8","name":"","type":"uint8"}],"stateMutability":"view","type":"function"},
+    {"inputs":[],"name":"AB_SHADOW_STEP","outputs":[{"internalType":"uint8","name":"","type":"uint8"}],"stateMutability":"view","type":"function"},
+    {"inputs":[{"internalType":"address","name":"_player","type":"address"}],"name":"getPlayer","outputs":[{"internalType":"uint256","name":"level","type":"uint256"},{"internalType":"bool","name":"alive","type":"bool"},{"internalType":"bool","name":"joined","type":"bool"},{"internalType":"uint256","name":"points","type":"uint256"},{"internalType":"uint256","name":"gold","type":"uint256"},{"internalType":"uint256","name":"immortalRounds","type":"uint256"}],"stateMutability":"view","type":"function"},
+    {"inputs":[{"internalType":"address","name":"player","type":"address"},{"internalType":"uint256","name":"weaponId","type":"uint256"}],"name":"hasWeapon","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},
+    {"inputs":[],"name":"owner","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"}
+  ];
+
+  // Somnia network info (for chain switch)
+  const SOMNIA = { chainId:"0xC4F8", chainName:"Somnia Testnet", nativeCurrency:{name:"Somnia",symbol:"STT",decimals:18}, rpcUrls:["https://rpc-testnet.somnia.network"], blockExplorerUrls:["https://explorer-testnet.somnia.network"] };
+
+  // UI refs
+  const connectBtn = document.getElementById('connectBtn');
+  const walletShort = document.getElementById('walletShort');
+  const chainEl = document.getElementById('chain');
+  const levelEl = document.getElementById('level');
+  const aliveEl = document.getElementById('alive');
+  const pointsEl = document.getElementById('points');
+  const goldEl = document.getElementById('gold');
+  const narrative = document.getElementById('narrative');
+  const choicesEl = document.getElementById('choices');
+  const logEl = document.getElementById('log');
+  const rightLog = document.getElementById('rightLog');
+  const startEncounter = document.getElementById('startEncounter');
+  const submitRoundBtn = document.getElementById('submitRound');
+  const playRoundBtn = document.getElementById('playRoundBtn');
+  const nextLevelBtn = document.getElementById('nextLevelBtn');
+  const backDash = document.getElementById('backDash');
+  const roundStateEl = document.getElementById('roundState');
+
+  // state
+  let provider, signer, contract, account;
+  let chosenAction = 'will';
+  let encounterActive = false;
+  let lastRoundResult = null;
+
+  function log(msg, target = 'left'){
+    const d = document.createElement('div'); d.textContent = new Date().toLocaleTimeString() + ' — ' + msg;
+    if(target === 'left') logEl.prepend(d); else rightLog.prepend(d);
+  }
+
+  function short(a){ return a ? a.slice(0,6) + '...' + a.slice(-4) : '-' }
+
+  // --- connect wallet
+  connectBtn.onclick = async () => {
+    if(!window.ethereum){ alert('Install MetaMask'); return; }
+    try{
+      // attempt add/switch chain (non-blocking)
+      await window.ethereum.request({ method:'wallet_addEthereumChain', params:[SOMNIA] }).catch(()=>{});
+      const accs = await window.ethereum.request({ method:'eth_requestAccounts' });
+      account = accs[0];
+      localStorage.setItem('wallet', account); // ensure game pages can read this if needed
+      walletShort.textContent = short(account);
+      provider = new ethers.BrowserProvider(window.ethereum);
+      const net = await provider.getNetwork();
+      chainEl.textContent = 'Chain: ' + (net.chainId || '-');
+      signer = await provider.getSigner();
+      contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+
+      // register event listeners
+      registerContractListeners();
+
+      await refreshPlayer();
+      log('Connected: ' + account);
+    }catch(e){ console.error(e); alert('Connect failed: ' + (e?.message||e)); }
+  };
+
+  async function refreshPlayer(){
+    if(!contract) return;
+    try{
+      const p = await contract.getPlayer(account);
+      levelEl.textContent = p[0].toString();
+      aliveEl.textContent = p[1] ? '🟢 Alive' : '💀 Dead';
+      pointsEl.textContent = p[3].toString();
+      goldEl.textContent = p[4] ? (ethers.formatEther(p[4]) + ' STT') : '0';
+    }catch(e){ console.error('refreshPlayer:', e); }
+  }
+
+  // register events from contract (PointsEarned, PlayerAdvanced, PlayerDied...)
+  function registerContractListeners(){
+    if(!contract || !contract.on) return;
+    contract.on('PointsEarned', (player, pointsGained, totalPoints) => {
+      log(`PointsEarned: ${player} +${pointsGained.toString()} total ${totalPoints.toString()}`);
+      if(player.toLowerCase() === account.toLowerCase()){ pointsEl.textContent = totalPoints.toString(); }
+    });
+    contract.on('PlayerAdvanced', (player, newLevel) => {
+      log(`PlayerAdvanced: ${player} new level ${newLevel.toString()}`);
+      if(player.toLowerCase() === account.toLowerCase()){ levelEl.textContent = newLevel.toString(); }
+    });
+    contract.on('PlayerDied', (player) => {
+      log(`PlayerDied: ${player}`, 'left');
+      if(player.toLowerCase() === account.toLowerCase()){ aliveEl.textContent = '💀 Dead'; }
+    });
+    contract.on('PlayerJoined', player => log(`PlayerJoined: ${player}`, 'right'));
+    contract.on('WeaponPurchased', (player, wid, price) => log(`WeaponPurchased: ${player} id:${wid} price:${price.toString()}`, 'right'));
+    contract.on('AbilityUnlocked', (player, abilityId) => log(`AbilityUnlocked: ${player} ability:${abilityId}`, 'right'));
+  }
+
+  // choices UI
+  choicesEl.querySelectorAll('button.choice').forEach(btn=>{
+    btn.onclick = ()=> {
+      choicesEl.querySelectorAll('button.choice').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');
+      chosenAction = btn.dataset.action;
+      log('Choice: ' + chosenAction, 'right');
+    };
+  });
+
+  // start a client-side flavored encounter
+  startEncounter.onclick = ()=>{
+    if(!contract){ alert('Connect wallet first'); return; }
+    if(encounterActive){ alert('An encounter is already active'); return; }
+    encounterActive = true;
+    roundStateEl.textContent = 'encounter';
+    // create story text based on last choice
+    let text = 'A hungry specter materializes. You steel yourself...';
+    if(chosenAction === 'attack') text = 'You lunge forward with a rusted blade, the specter hisses!';
+    if(chosenAction === 'dodge') text = 'You step aside into the shadows, listening for the specter\'s movement.';
+    if(chosenAction === 'will') text = 'You breathe, channel your will — a faint glow surrounds your hands.';
+    narrative.textContent = text + ' When ready, press "Submit Round" to resolve the encounter on-chain.';
+    submitRoundBtn.disabled = false;
+    log('Encounter started (choice: ' + chosenAction + ')');
+  };
+
+  // pressing submit will call on-chain playRound() — the contract decides the outcome
+  submitRoundBtn.onclick = async ()=>{
+    if(!contract){ alert('Connect first'); return; }
+    submitRoundBtn.disabled = true;
+    try{
+      log('Sending playRound() tx...');
+      const tx = await contract.playRound();
+      await tx.wait();
+      log('playRound tx confirmed. Waiting for events...');
+      // after confirmed, refresh player to show immediate state
+      await refreshPlayer();
+      roundStateEl.textContent = 'submitted';
+      encounterActive = false;
+      // once tx is done, we'll rely on events to update UI (PointsEarned, PlayerAdvanced, PlayerDied)
+    }catch(e){
+      console.error(e);
+      alert('Submit failed: ' + (e?.message||e));
+      submitRoundBtn.disabled = false;
+    }
+  };
+
+  // direct Play Round quick button (calls contract without story)
+  playRoundBtn.onclick = async ()=>{
+    if(!contract){ alert('Connect first'); return; }
+    try{
+      log('Quick playRound() call...');
+      const tx = await contract.playRound();
+      await tx.wait();
+      await refreshPlayer();
+    }catch(e){ console.error(e); alert('playRound failed'); }
+  };
+
+  // try next level button
+  nextLevelBtn.onclick = async ()=>{
+    if(!contract){ alert('Connect first'); return; }
+    try{
+      log('Calling tryNextLevel()...');
+      const tx = await contract.tryNextLevel();
+      await tx.wait();
+      await refreshPlayer();
+    }catch(e){ console.error(e); alert('tryNextLevel failed'); }
+  };
+
+  backDash.onclick = ()=>{
+    // return to dashboard (same folder)
+    window.location.href = 'dasboard.html';
+  };
+
+  // auto-init if wallet present
+  (async ()=>{
+    // auto-init with active accounts or saved wallet
+    if(window.ethereum){
+      try{
+        // if user already allowed access, eth_accounts returns the current accounts
+        const accs = await window.ethereum.request({ method:'eth_accounts' });
+        if(accs && accs.length){
+          account = accs[0];
+          localStorage.setItem('wallet', account);
+          walletShort.textContent = short(account);
+          // initialize provider/contract
+          provider = new ethers.BrowserProvider(window.ethereum);
+          signer = await provider.getSigner();
+          contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+          const net = await provider.getNetwork();
+          chainEl.textContent = 'Chain: ' + (net.chainId || '-');
+          registerContractListeners();
+          await refreshPlayer();
+          log('Auto-initialized with active wallet: ' + account);
+        } else {
+          // if localStorage contains previous wallet, show its short version
+          const saved = localStorage.getItem('wallet');
+          if(saved) walletShort.textContent = short(saved);
+        }
+      }catch(e){ console.warn('Auto init failed', e); }
+    }
+  })();
+
+  // clean listeners on unload
+  window.addEventListener('beforeunload', ()=> {
+    try{ contract && contract.removeAllListeners && contract.removeAllListeners(); } catch(e){}
+  });
+
+  </script>
+</body>
+</html>
